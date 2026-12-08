@@ -5,5 +5,5 @@ rem   schtasks /create /tn "ibov update" /sc weekly /d MON,TUE,WED,THU,FRI /st 2
 cd /d "%~dp0"
 if not exist data mkdir data
 echo ==== %date% %time% >> data\daily.log
-python -m ibov update >> data\daily.log 2>&1
-python -m ibov report >> data\daily.log 2>&1
+.venv\Scripts\python.exe -m ibov update >> data\daily.log 2>&1
+.venv\Scripts\python.exe -m ibov report >> data\daily.log 2>&1
