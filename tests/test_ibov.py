@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from ibov import db
-from ibov.validate import missing_sessions
+from ibov.validate import missing_sessions, unexpected_sessions, big_moves
 from ibov.__main__ import main
 from ibov.b3 import br_number, parse_cotahist, parse_history, parse_portfolio
 from ibov.calc import analyse
@@ -219,6 +219,26 @@ class Validate(unittest.TestCase):
 
         self.assertEqual(missing_sessions(stored, expected), [date(2026, 11, 18)])
         self.assertEqual(missing_sessions(expected, expected), [])  # nothing missing
+
+    def test_unexpected_sessions(self):
+        expected = [date(2026, 11, 19), date(2026, 11, 21)]
+        stored = [date(2026, 11, 19), date(2026, 11, 20), date(2026, 11, 21)]  # a close on the 20 Nov holiday
+
+        self.assertEqual(unexpected_sessions(stored, expected), [date(2026, 11, 20)])
+
+    def test_big_moves(self):
+        history = [
+            (date(2026, 11, 16), 100.0),
+            (date(2026, 11, 17), 102.0),   # +2%: below the threshold
+            (date(2026, 11, 18), 96.9),    # -5%: flagged
+            (date(2026, 11, 19), 97.869),  # +1%: below the threshold
+        ]
+
+        moves = big_moves(history, threshold_pct=3.0)
+
+        self.assertEqual(len(moves), 1)
+        self.assertEqual(moves[0][0], date(2026, 11, 18))
+        self.assertAlmostEqual(moves[0][1], -5.0, places=6)
 
 
 if __name__ == "__main__":
