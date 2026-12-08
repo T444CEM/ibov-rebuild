@@ -1,10 +1,13 @@
 # Run with:  python -m unittest discover tests
 
 import unittest
+import sqlite3
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from ibov import db
+from ibov.validate import missing_sessions
 from ibov.__main__ import main
 from ibov.b3 import br_number, parse_cotahist, parse_history, parse_portfolio
 from ibov.calc import analyse
@@ -186,6 +189,34 @@ class EndToEnd(unittest.TestCase):
         with TemporaryDirectory() as directory:
 
             self.assertEqual(main(["--data", directory, "report"]), 1)
+
+class CloseChecks(unittest.TestCase):
+
+    def test_index_history_sorted(self):
+        connection = db.connect(":memory:")
+
+        # Deliberately insert out of order
+        connection.execute("insert into index_close values(?,?,?)", ("2026-11-05", 102.0, "test"))
+        connection.execute("insert into index_close values(?,?,?)", ("2026-11-03", 100.0, "test"))
+        connection.execute("insert into index_close values(?,?,?)", ("2026-11-04", 101.0, "test"))
+
+        result = db.index_history(connection)        
+
+        expected = [
+            (date(2026, 11, 3), 100.0),
+            (date(2026, 11, 4), 101.0),
+            (date(2026, 11, 5), 102.0),
+        ]
+        self.assertEqual(result, expected)
+
+class Validate(unittest.TestCase):
+
+    def test_missing_sessions(self):
+        expected = [date(2026, 11, 17), date(2026, 11, 18), date(2026, 11, 19), date(2026, 11, 21)]
+        stored = [date(2026, 11, 21), date(2026, 11, 17), date(2026, 11, 19)]  # 18 Nov is missing; order is shuffled
+
+        self.assertEqual(missing_sessions(stored, expected), [date(2026, 11, 18)])
+        self.assertEqual(missing_sessions(expected, expected), [])  # nothing missing
 
 
 if __name__ == "__main__":
