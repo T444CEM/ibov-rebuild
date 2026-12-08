@@ -190,6 +190,7 @@ class EndToEnd(unittest.TestCase):
 
             self.assertEqual(main(["--data", directory, "report"]), 1)
 
+
 class CloseChecks(unittest.TestCase):
 
     def test_index_history_sorted(self):
@@ -208,6 +209,7 @@ class CloseChecks(unittest.TestCase):
             (date(2026, 11, 5), 102.0),
         ]
         self.assertEqual(result, expected)
+
 
 class Validate(unittest.TestCase):
 
