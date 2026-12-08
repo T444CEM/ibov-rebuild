@@ -117,6 +117,19 @@ def cmd_backfill(paths: Paths, connection: sqlite3.Connection, args: argparse.Na
     return 0
 
 
+def cmd_history(paths: Paths, connection: sqlite3.Connection, args: argparse.Namespace) -> int:
+    print("Official index history: ")
+
+    for year in args.years:
+        raw = b3.http_get(b3.history_url(year))
+        (paths.raw / "history" / f"history_{year}.json").write_bytes(raw)
+        print(f"  {year}: downloaded")
+
+    print_ingest_log(db.ingest_dir(connection, paths.raw))
+
+    return 0
+
+
 def cmd_ingest(paths: Paths, connection: sqlite3.Connection, args: argparse.Namespace) -> int:
     if args.full:
         connection.execute("delete from raw_file")
@@ -327,6 +340,9 @@ def main(argv: list[str] | None = None) -> int:
     report_parser.add_argument("date", nargs="?", help="YYYY-MM-DD (default: latest)")
     report_parser.add_argument("--open", action="store_true", help="open the report in your browser")
 
+    history_parser = commands.add_parser("history", help="download B3's official closes for whole years")
+    history_parser.add_argument("years", nargs="+", type=int, help="e.g. 2024 2025")
+
     backfill_parser = commands.add_parser("backfill", help="download daily quote files for a date range")
     backfill_parser.add_argument("start")
     backfill_parser.add_argument("end")
@@ -344,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
         "backfill": cmd_backfill,
         "ingest": cmd_ingest,
         "status": cmd_status,
+        "history": cmd_history
     }
 
     paths = Paths(Path(args.data))
