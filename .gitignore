@@ -5,3 +5,6 @@ data/
 *.sqlite
 __pycache__/
 *.pyc
+# Local Python environment and editor settings
+.venv/
+.vscode/
